@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ascent Intake 3PP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f8fafc;
+  --color-text-primary:#1a202c;
+  --color-text-secondary:#64748b;
+  --color-border-tertiary:#e2e8f0;
+  --border-radius-md:6px;
+  --border-radius-lg:10px;
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font-sans);background:var(--color-background-primary);color:var(--color-text-primary);}
+.app{width:100%;min-height:100vh;}
+/* Loading overlay */
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.loading-overlay.hidden{display:none;}
+.spinner{width:36px;height:36px;border:3px solid #e2e8f0;border-top-color:#185FA5;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:14px;color:#64748b;}
+.error-banner{background:#FCEBEB;border:1px solid #fca5a5;color:#A32D2D;padding:10px 20px;font-size:13px;display:none;align-items:center;gap:8px;}
+.error-banner.show{display:flex;}
+/* Topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);position:sticky;top:0;z-index:10;}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.logo{font-size:15px;font-weight:500;color:var(--color-text-primary);}.logo span{color:#185FA5;}
+.tabs{display:flex;gap:4px;}
+.tab{padding:6px 14px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;border:0.5px solid transparent;color:var(--color-text-secondary);background:transparent;transition:all .15s;}
+.tab.active{background:var(--color-background-secondary);border-color:var(--color-border-tertiary);color:var(--color-text-primary);font-weight:500;}
+.tab:hover:not(.active){background:var(--color-background-secondary);}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:9px;font-size:11px;font-weight:500;margin-left:6px;padding:0 5px;}
+.tab-badge.urgent{background:#FCEBEB;color:#A32D2D;}.tab-badge.normal{background:var(--color-background-secondary);color:var(--color-text-secondary);}
+/* Filters & metrics */
+.filters{display:flex;gap:8px;padding:12px 20px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);flex-wrap:wrap;align-items:center;}
+.filters select,.filters input{font-size:13px;padding:5px 10px;height:32px;border-radius:var(--border-radius-md);border:1px solid var(--color-border-tertiary);}
+.filters input{width:190px;}
+.filter-label{font-size:12px;color:var(--color-text-secondary);}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;padding:12px 20px;border-bottom:0.5px solid var(--color-border-tertiary);}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;}
+.metric-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.metric-value{font-size:20px;font-weight:500;}
+.metric-value.red{color:#A32D2D;}.metric-value.amber{color:#854F0B;}.metric-value.green{color:#3B6D11;}.metric-value.sm{font-size:15px;}
+/* Tables */
+.table-wrap{overflow-x:auto;padding:0 20px 20px;}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;}
+thead th{text-align:left;padding:8px 10px;font-size:11px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary);user-select:none;white-space:nowrap;background:#f0f4f8;cursor:pointer;}
+thead th:hover{color:var(--color-text-primary);}
+tbody tr{border-bottom:0.5px solid var(--color-border-tertiary);}
+tbody tr:nth-child(odd){background:#ffffff;}
+tbody tr:nth-child(even){background:#f0f4f8;}
+tbody tr:hover{background:#bfdbfe !important;}
+tbody tr.alert-row:nth-child(odd){background:#FAEEDA !important;}
+tbody tr.alert-row:nth-child(even){background:#fcd9a0 !important;}
+tbody tr.alert-row:hover{background:#EF9F27 !important;}
+tbody tr.urgent-no-quote{background:#FCEBEB !important;}
+tbody tr.urgent-no-quote:hover{background:#fca5a5 !important;}
+tbody tr.closed-no-quote:nth-child(odd){background:#fff5f5 !important;}
+tbody tr.closed-no-quote:nth-child(even){background:#ffe8e8 !important;}
+tbody td{padding:8px 10px;color:var(--color-text-primary);vertical-align:middle;}
+/* Badges */
+.countdown{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:var(--border-radius-md);font-size:12px;font-weight:500;white-space:nowrap;}
+.countdown.red{background:#FCEBEB;color:#A32D2D;}.countdown.amber{background:#FAEEDA;color:#854F0B;}.countdown.green{background:#EAF3DE;color:#3B6D11;}.countdown.gray{background:#e5e7eb;color:#6b7280;}
+.sbadge{display:inline-block;padding:2px 8px;border-radius:var(--border-radius-md);font-size:11px;font-weight:500;white-space:nowrap;}
+.s-PENDING{background:#FCEBEB;color:#A32D2D;}.s-NEW{background:#E6F1FB;color:#185FA5;}.s-RFQ{background:#EEEDFE;color:#534AB7;}.s-QUOTED{background:#EAF3DE;color:#3B6D11;}.s-BID_CLOSED{background:#F1EFE8;color:#5F5E5A;}.s-LOST{background:#FCEBEB;color:#A32D2D;}.s-AWARDED{background:#FAEEDA;color:#854F0B;}.s-DECLINED{background:#FAECE7;color:#993C1D;}.s-CANCELLED{background:#F1EFE8;color:#444441;}.s-REJECTED{background:#FCEBEB;color:#791F1F;}.s-CXL{background:#F3E8FF;color:#6B21A8;}.s-Lose{background:#FFF0F0;color:#9B1C1C;}
+.s-In_Transit{background:#E6F1FB;color:#0C447C;}.s-Delivered{background:#EAF3DE;color:#27500A;}.s-Delivered_Audited{background:#9FE1CB;color:#04342C;}.s-Dry_Run{background:#FAEEDA;color:#633806;}.s-Awarded_Cancelled{background:#F1EFE8;color:#444441;}
+.sbadge-clickable{cursor:pointer;transition:opacity .15s;}.sbadge-clickable:hover{opacity:.75;}
+.cbadge{display:inline-block;padding:2px 7px;border-radius:var(--border-radius-md);font-size:11px;font-weight:500;}
+.cu-OP{background:#E6F1FB;color:#0C447C;}.cu-Brose{background:#EEEDFE;color:#3C3489;}.cu-Webasto{background:#FAEEDA;color:#633806;}.cu-Vibracoustic{background:#E1F5EE;color:#085041;}
+/* Board controls */
+.board-cb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1.5px solid #d1d5db;background:#fff;cursor:pointer;transition:all .12s;flex-shrink:0;}
+.board-cb.checked{background:#3B6D11;border-color:#3B6D11;}.board-cb.checked::after{content:'✓';font-size:11px;color:#fff;line-height:1;}.board-cb:hover{border-color:#185FA5;}
+.missing-icon{color:#EF9F27;font-size:13px;cursor:help;}
+.msg-bell{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#FEF3C7;border:1.5px solid #F59E0B;cursor:pointer;font-size:13px;transition:all .12s;flex-shrink:0;}
+.msg-bell:hover{background:#FDE68A;}.msg-bell.read{background:#f0f4f8;border-color:#d1d5db;opacity:.5;cursor:default;}
+.action-btn{padding:4px 10px;border-radius:var(--border-radius-md);font-size:11px;cursor:pointer;border:0.5px solid var(--color-border-tertiary);background:transparent;color:var(--color-text-primary);white-space:nowrap;}
+.action-btn:hover{background:var(--color-background-secondary);}
+.action-btn.primary{background:#185FA5;color:#fff;border-color:#185FA5;}.action-btn.primary:hover{background:#0C447C;}
+.overflow-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;}
+.empty-state{text-align:center;padding:48px 20px;color:var(--color-text-secondary);font-size:14px;}
+/* Popovers */
+.status-popover{position:fixed;z-index:200;background:#185FA5;border:2px solid #0C447C;border-radius:var(--border-radius-lg);padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25);min-width:200px;display:none;}
+.status-popover.open{display:block;}
+.status-popover-title{font-size:10px;font-weight:500;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.status-popover-pills{display:flex;flex-wrap:wrap;gap:5px;}
+.spill{padding:4px 10px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);transition:all .12s;white-space:nowrap;}
+.spill:hover{background:rgba(255,255,255,.25);}.spill.active{background:#fff;color:#185FA5;border-color:#fff;font-weight:500;}
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:#185FA5;border-radius:var(--border-radius-lg);padding:0;width:540px;max-width:96vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;border:2px solid #0C447C;}
+.modal-header{padding:18px 22px 14px;border-bottom:1px solid rgba(255,255,255,.2);}
+.modal-header h3{font-size:15px;font-weight:500;color:#fff;margin-bottom:3px;}
+.modal-header .modal-subtitle{font-size:12px;color:rgba(255,255,255,.75);}
+.modal-body{overflow-y:auto;padding:18px 22px;flex:1;}
+.modal-footer{padding:14px 22px;border-top:1px solid rgba(255,255,255,.2);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+.field label{font-size:12px;color:rgba(255,255,255,.85);display:block;margin-bottom:4px;}
+.field input,.field select,.field textarea{width:100%;font-size:13px;background:#fff;color:#1a1a1a;border:1px solid rgba(255,255,255,.3);border-radius:var(--border-radius-md);padding:6px 10px;}
+.field textarea{height:60px;resize:none;}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.modal-grid.full{grid-template-columns:1fr;}
+.modal-section{font-size:11px;font-weight:500;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);}
+.pills-wrap{display:flex;flex-wrap:wrap;gap:6px;}
+.pill{padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);transition:all .15s;white-space:nowrap;}
+.pill:hover{background:rgba(255,255,255,.25);}.pill.active{background:#fff;color:#185FA5;border-color:#fff;font-weight:500;}
+.check-label{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;color:rgba(255,255,255,.9);}
+.check-label input[type=checkbox]{cursor:pointer;accent-color:#fff;}
+.mbtn{padding:7px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;white-space:nowrap;font-weight:500;transition:all .15s;}
+.mbtn-cancel{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);}.mbtn-cancel:hover{background:rgba(255,255,255,.25);}
+.mbtn-save{background:#fff;color:#185FA5;border:none;}.mbtn-save:hover{background:#e8f0fe;}
+.mbtn-danger{background:rgba(220,50,50,.2);color:#fca5a5;border:1px solid rgba(220,50,50,.4);}.mbtn-danger:hover{background:rgba(220,50,50,.35);}
+.mbtn-recover{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);}.mbtn-recover:hover{background:rgba(255,255,255,.25);}
+.calc-box{background:rgba(255,255,255,.1);border-radius:var(--border-radius-md);padding:12px;margin-bottom:10px;}
+.calc-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+.calc-result-line{font-size:12px;color:#fff;display:flex;align-items:center;gap:6px;min-height:22px;}
+.calc-result-line.empty{color:rgba(255,255,255,.5);}
+.calc-divider{text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin:8px 0;}
+.extend-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--border-radius-md);font-size:11px;cursor:pointer;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);margin-top:6px;}
+.extend-confirm{background:rgba(255,255,255,.1);border-radius:var(--border-radius-md);padding:10px 12px;margin-top:8px;border:1px solid rgba(255,255,255,.2);display:none;}
+.erow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.dest-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.dest-btn{padding:10px 8px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);text-align:center;transition:all .15s;}
+.dest-btn.sel-q{background:#fff;color:#185FA5;border-color:#fff;font-weight:500;}
+.dest-btn.sel-r{background:#EAF3DE;color:#27500A;border-color:#639922;font-weight:500;}
+.ts-line{font-size:11px;color:rgba(255,255,255,.65);margin:3px 0;}
+.bid-preview{font-size:12px;color:rgba(255,255,255,.8);margin-top:6px;min-height:18px;}
+.bid-preview.updated{color:#86efac;font-weight:500;}
+.quote-ts-hint{font-size:11px;color:rgba(255,255,255,.6);margin-top:4px;font-style:italic;}
+.quote-ts-hint.has-ts{color:#86efac;font-style:normal;}
+.validation-msg{font-size:12px;color:#fca5a5;margin-top:8px;padding:8px 10px;background:rgba(220,50,50,.15);border-radius:var(--border-radius-md);border:1px solid rgba(220,50,50,.3);display:none;}
+.hcb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:3px;border:1.5px solid #d1d5db;background:#fff;flex-shrink:0;}
+.hcb.on{background:#3B6D11;border-color:#3B6D11;}.hcb.on::after{content:'✓';font-size:10px;color:#fff;line-height:1;}
+.msg-toggle{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,.1);border-radius:var(--border-radius-md);margin-bottom:8px;}
+.msg-toggle-label{font-size:13px;color:rgba(255,255,255,.9);flex:1;}
+.msg-toggle input[type=checkbox]{cursor:pointer;accent-color:#fff;width:16px;height:16px;}
+/* Resumen */
+.res-wrap{padding:16px 20px 24px;}
+.res-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px;padding-bottom:12px;border-bottom:0.5px solid var(--color-border-tertiary);}
+.res-filter-group{display:flex;flex-direction:column;gap:4px;}
+.res-filter-label{font-size:11px;color:var(--color-text-secondary);font-weight:500;text-transform:uppercase;letter-spacing:.04em;}
+.res-multisel{min-width:130px;max-width:180px;height:80px;font-size:12px;border-radius:var(--border-radius-md);border:1px solid var(--color-border-tertiary);padding:2px 4px;}
+.res-group-sel{min-width:190px;max-width:250px;height:80px;font-size:12px;border-radius:var(--border-radius-md);border:1px solid var(--color-border-tertiary);padding:2px 4px;}
+.res-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px;}
+.res-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px;}
+.res-card-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.res-card-value{font-size:22px;font-weight:500;}
+.res-card-value.green{color:#3B6D11;}.res-card-value.red{color:#A32D2D;}.res-card-value.amber{color:#854F0B;}.res-card-value.blue{color:#185FA5;}.res-card-value.sm{font-size:16px;}
+.res-section-title{font-size:13px;font-weight:500;margin:16px 0 8px;padding-bottom:6px;border-bottom:0.5px solid var(--color-border-tertiary);}
+.res-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;}
+.res-table th{text-align:left;padding:7px 10px;font-size:11px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary);background:#f0f4f8;}
+.res-table td{padding:7px 10px;border-bottom:0.5px solid var(--color-border-tertiary);}
+.res-table tr:nth-child(odd){background:#fff;}.res-table tr:nth-child(even){background:#f0f4f8;}
+.res-bar-wrap{display:flex;align-items:center;gap:8px;}
+.res-bar-bg{flex:1;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;}
+.res-bar-fill{height:100%;border-radius:4px;}
+.res-applied{font-size:11px;color:var(--color-text-secondary);margin-bottom:10px;min-height:18px;}
+.res-applied span{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:2px 7px;margin-right:4px;display:inline-block;margin-bottom:2px;}
+.bi-note{font-size:12px;color:var(--color-text-secondary);padding:12px 14px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);margin-top:8px;border-left:3px solid #185FA5;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Conectando a SharePoint...</div>
+</div>
+
+<!-- Error banner -->
+<div class="error-banner" id="error-banner">
+  <i class="ti ti-alert-circle"></i>
+  <span id="error-text">Error al conectar con SharePoint.</span>
+  <button class="action-btn" onclick="loadFromSP()" style="margin-left:auto">Reintentar</button>
+</div>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Ascent <span>Intake</span> 3PP</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('quotes')" id="tab-quotes">Quotes <span class="tab-badge urgent" id="badge-quotes">0</span></button>
+      <button class="tab" onclick="switchTab('running')" id="tab-running">Running <span class="tab-badge normal" id="badge-running">0</span></button>
+      <button class="tab" onclick="switchTab('historico')" id="tab-historico">Histórico <span class="tab-badge normal" id="badge-historico">0</span></button>
+      <button class="tab" onclick="switchTab('resumen')" id="tab-resumen">Resumen</button>
+    </div>
+  </div>
+  <button class="action-btn primary" onclick="openNewTender()"><i class="ti ti-plus"></i> Nuevo tender</button>
+</div>
+
+<!-- QUOTES -->
+<div id="view-quotes">
+  <div class="filters">
+    <span class="filter-label">Filtrar:</span>
+    <input type="text" id="q-search" placeholder="Buscar ref, ciudad..." oninput="renderQuotes()"/>
+    <select id="q-customer" onchange="renderQuotes()">
+      <option value="">Todos los clientes</option>
+      <option value="OP">OP Mobility</option><option value="Brose">Brose</option>
+      <option value="Webasto">Webasto</option><option value="Vibracoustic">Vibracoustic</option>
+    </select>
+    <select id="q-status" onchange="renderQuotes()">
+      <option value="">Todos los estados</option>
+      <option>PENDING</option><option>NEW</option><option>RFQ</option><option>QUOTED</option>
+      <option>AWARDED</option><option>BID_CLOSED</option><option>LOST</option><option>CANCELLED</option>
+      <option>REJECTED</option><option>DECLINED</option><option>CXL</option><option>Lose</option>
+    </select>
+    <select id="q-service" onchange="renderQuotes()">
+      <option value="">Todos los servicios</option>
+      <option>Intra US</option><option>Intra MX</option><option>HWAF</option><option>OBC</option>
+      <option>NB BX</option><option>SB BX</option><option>Fast Boat</option><option>NFO</option>
+      <option>Charter</option><option>Parcel</option><option>Other Currency</option>
+    </select>
+  </div>
+  <div class="metrics" id="metrics-quotes"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:36px">🔔</th>
+        <th style="width:88px" onclick="sortBy('auth1')">Auth 1 <i class="ti ti-selector"></i></th>
+        <th style="width:104px" onclick="sortBy('bidClose')">Cierre bid <i class="ti ti-selector"></i></th>
+        <th style="width:72px">Ref</th>
+        <th style="width:72px" onclick="sortBy('customer')">Cliente</th>
+        <th style="width:74px">Servicio</th>
+        <th style="width:82px" onclick="sortBy('status')">Status <i class="ti ti-pencil" style="font-size:9px;opacity:.5"></i></th>
+        <th style="width:84px">Quote $</th>
+        <th style="width:110px">Comentarios</th>
+        <th style="width:68px">Origen</th>
+        <th style="width:68px">Destino</th>
+        <th style="width:34px" title="Internal Award">IA</th>
+        <th style="width:34px" title="Award Confirmed">AC</th>
+        <th style="width:34px" title="Handed Off">HO</th>
+        <th style="width:34px" title="Cost Verification">CV</th>
+        <th style="width:68px">Acciones</th>
+      </tr></thead>
+      <tbody id="quotes-tbody"></tbody>
+    </table>
+    <div class="empty-state" id="quotes-empty" style="display:none">No hay tenders que coincidan.</div>
+  </div>
+</div>
+
+<!-- RUNNING -->
+<div id="view-running" style="display:none">
+  <div class="filters">
+    <span class="filter-label">Filtrar:</span>
+    <input type="text" id="r-search" placeholder="Buscar auth, ref, ciudad..." oninput="renderRunning()"/>
+    <select id="r-customer" onchange="renderRunning()">
+      <option value="">Todos los clientes</option>
+      <option value="OP">OP Mobility</option><option value="Brose">Brose</option>
+      <option value="Webasto">Webasto</option><option value="Vibracoustic">Vibracoustic</option>
+    </select>
+    <select id="r-status" onchange="renderRunning()">
+      <option value="">Todos los estados</option>
+      <option>In Transit</option><option>Delivered</option><option>Delivered &amp; Audited</option>
+      <option>Dry Run</option><option>Awarded/Cancelled</option>
+    </select>
+  </div>
+  <div class="metrics" id="metrics-running"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:36px">🔔</th>
+        <th style="width:100px" onclick="sortByR('auth1')">Auth 1 <i class="ti ti-selector"></i></th>
+        <th style="width:72px">Ref</th>
+        <th style="width:72px" onclick="sortByR('customer')">Cliente</th>
+        <th style="width:70px">Servicio</th>
+        <th style="width:96px" onclick="sortByR('runStatus')">Status <i class="ti ti-pencil" style="font-size:9px;opacity:.5"></i></th>
+        <th style="width:74px">Quote $</th>
+        <th style="width:68px">Origen</th>
+        <th style="width:68px">Destino</th>
+        <th style="width:110px">Comentarios</th>
+        <th style="width:36px" title="2nd Auth">2A</th>
+        <th style="width:36px" title="Costo igual">CI</th>
+        <th style="width:36px" title="Customer/Bill To Profile">CBP</th>
+        <th style="width:68px">Acciones</th>
+      </tr></thead>
+      <tbody id="running-tbody"></tbody>
+    </table>
+    <div class="empty-state" id="running-empty" style="display:none">No hay shipments en Running.</div>
+  </div>
+</div>
+
+<!-- HISTÓRICO -->
+<div id="view-historico" style="display:none">
+  <div class="filters">
+    <span class="filter-label">Filtrar:</span>
+    <input type="text" id="h-search" placeholder="Buscar..." oninput="renderHistorico()"/>
+    <select id="h-customer" onchange="renderHistorico()">
+      <option value="">Todos los clientes</option>
+      <option value="OP">OP Mobility</option><option value="Brose">Brose</option>
+      <option value="Webasto">Webasto</option><option value="Vibracoustic">Vibracoustic</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:88px">Auth 1</th><th style="width:68px">Ref</th>
+        <th style="width:68px">Cliente</th><th style="width:66px">Servicio</th>
+        <th style="width:88px">Status</th><th style="width:68px">Quote $</th>
+        <th style="width:105px">Comentarios</th><th style="width:66px">Origen</th>
+        <th style="width:66px">Destino</th><th style="width:94px">Recibido</th>
+        <th style="width:94px">Cotizado</th>
+        <th style="width:30px" title="IA">IA</th><th style="width:30px" title="AC">AC</th>
+        <th style="width:30px" title="HO">HO</th><th style="width:30px" title="CV">CV</th>
+        <th style="width:30px" title="2A">2A</th><th style="width:30px" title="CI">CI</th>
+        <th style="width:30px" title="CBP">CBP</th>
+        <th style="width:68px">Acciones</th>
+      </tr></thead>
+      <tbody id="hist-tbody"></tbody>
+    </table>
+    <div class="empty-state" id="hist-empty" style="display:none">No hay registros en el histórico.</div>
+  </div>
+</div>
+
+<!-- RESUMEN -->
+<div id="view-resumen" style="display:none">
+  <div class="res-wrap">
+    <div class="res-filters">
+      <div class="res-filter-group">
+        <div class="res-filter-label">Años</div>
+        <select id="res-years" class="res-multisel" multiple onchange="renderResumen()"></select>
+      </div>
+      <div class="res-filter-group">
+        <div class="res-filter-label">Meses</div>
+        <select id="res-months" class="res-multisel" multiple onchange="renderResumen()"></select>
+      </div>
+      <div class="res-filter-group">
+        <div class="res-filter-label">Clientes</div>
+        <select id="res-customers" class="res-multisel" multiple onchange="renderResumen()">
+          <option value="OP">OP Mobility</option><option value="Brose">Brose</option>
+          <option value="Webasto">Webasto</option><option value="Vibracoustic">Vibracoustic</option>
+        </select>
+      </div>
+      <div class="res-filter-group">
+        <div class="res-filter-label">Grupos de status</div>
+        <select id="res-status-groups" class="res-group-sel" multiple onchange="renderResumen()">
+          <option value="quote_process">Quote Process (Pending/New/RFQ/Quoted/Awarded)</option>
+          <option value="bid_closed">Bid Closed</option>
+          <option value="lost_group">Lost (Lost + Lose)</option>
+          <option value="cancelled_group">Cancelled (Cancelled + CXL)</option>
+          <option value="rejected">Rejected</option>
+          <option value="declined">Declined</option>
+          <option value="won">Won (In Transit / Delivered / D&amp;A)</option>
+          <option value="won_cancelled">Won &amp; Cancelled (Dry Run / Awarded-Cancelled)</option>
+        </select>
+      </div>
+      <div class="res-filter-group">
+        <div class="res-filter-label">Servicios</div>
+        <select id="res-services" class="res-multisel" multiple onchange="renderResumen()">
+          <option>Intra US</option><option>Intra MX</option><option>HWAF</option><option>OBC</option>
+          <option>NB BX</option><option>SB BX</option><option>Fast Boat</option><option>NFO</option>
+          <option>Charter</option><option>Parcel</option><option>Other Currency</option>
+        </select>
+      </div>
+      <div class="res-filter-group" style="justify-content:flex-end;padding-top:16px;">
+        <button class="action-btn" onclick="clearResFilters()" style="height:32px">Limpiar filtros</button>
+      </div>
+    </div>
+    <div id="res-applied-tags" class="res-applied"></div>
+    <div id="resumen-content"></div>
+    <div class="bi-note"><strong>Power BI:</strong> Conectar la lista <code>Intake3PP</code> de SharePoint directamente como fuente de datos para análisis cruzado con TenderEasy y Easy4Pro.</div>
+  </div>
+</div>
+</div>
+
+<!-- Status popover -->
+<div class="status-popover" id="status-popover">
+  <div class="status-popover-title">Cambiar status</div>
+  <div class="status-popover-pills" id="spills"></div>
+</div>
+
+<!-- Modal nuevo tender -->
+<div class="modal-bg" id="modal-new">
+  <div class="modal">
+    <div class="modal-header"><h3><i class="ti ti-plus"></i> Nuevo tender</h3><div class="modal-subtitle">Los campos con * son obligatorios.</div></div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="field"><label>Auth 1 *</label><input type="text" id="n-auth1" placeholder="ej. XF2606..."/></div>
+        <div class="field"><label>Cliente *</label>
+          <select id="n-customer"><option value="">— seleccionar —</option>
+            <option value="OP">OP Mobility</option><option value="Brose">Brose</option>
+            <option value="Webasto">Webasto</option><option value="Vibracoustic">Vibracoustic</option>
+          </select>
+        </div>
+        <div class="field"><label>Tipo de servicio *</label>
+          <select id="n-service"><option value="">— seleccionar —</option>
+            <option>Intra US</option><option>Intra MX</option><option>HWAF</option><option>OBC</option>
+            <option>NB BX</option><option>SB BX</option><option>Fast Boat</option><option>NFO</option>
+            <option>Charter</option><option>Parcel</option><option>Other Currency</option>
+          </select>
+        </div>
+        <div class="field"><label>Status</label>
+          <select id="n-status"><option value="PENDING">Pending</option><option value="NEW">New</option>
+            <option value="RFQ">RFQ</option><option value="QUOTED">Quoted</option></select>
+        </div>
+        <div class="field"><label>Quote $</label><input type="number" id="n-quote" placeholder="0.00"/>
+          <div class="quote-ts-hint" id="n-quote-hint">Se registrará timestamp al guardar con valor mayor a 0</div>
+        </div>
+        <div class="field"><label>Ciudad origen *</label><input type="text" id="n-origin"/></div>
+        <div class="field"><label>Ciudad destino *</label><input type="text" id="n-dest"/></div>
+      </div>
+      <div class="modal-section">Cierre de ventana de cotización *</div>
+      <div class="calc-box">
+        <p style="font-size:11px;color:rgba(255,255,255,.7);margin-bottom:8px;">Suma desde ahora.</p>
+        <div class="calc-row">
+          <div class="field"><label>Días</label><input type="number" id="nc-days" min="0" placeholder="0" oninput="calcNew()"/></div>
+          <div class="field"><label>Horas</label><input type="number" id="nc-hours" min="0" max="23" placeholder="0" oninput="calcNew()"/></div>
+          <div class="field"><label>Minutos</label><input type="number" id="nc-mins" min="0" max="59" placeholder="0" oninput="calcNew()"/></div>
+        </div>
+        <div class="calc-result-line empty" id="nc-result"><i class="ti ti-clock"></i><span id="nc-text">Ingresa días / horas / minutos</span></div>
+        <div class="calc-divider">— o ingresa fecha y hora exacta —</div>
+        <div class="field"><input type="datetime-local" id="n-bidclose" oninput="onManualNew()"/></div>
+      </div>
+      <div class="modal-grid full"><div class="field"><label>Comentarios</label><textarea id="n-comments" placeholder="PU fecha, notas especiales..."></textarea></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="mbtn mbtn-cancel" onclick="closeModal('modal-new')">Cancelar</button>
+      <button class="mbtn mbtn-save" onclick="saveNewTender()">Guardar tender</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal editar -->
+<div class="modal-bg" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header"><h3 id="edit-title"><i class="ti ti-edit"></i> Editar</h3><div class="modal-subtitle" id="edit-subtitle"></div></div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="field"><label>Auth 1</label><input type="text" id="e-auth1"/></div>
+        <div class="field"><label>Ref interna (PTM)</label><input type="text" id="e-ref"/></div>
+        <div class="field"><label>Cliente</label>
+          <select id="e-customer"><option value="OP">OP Mobility</option><option value="Brose">Brose</option><option value="Webasto">Webasto</option><option value="Vibracoustic">Vibracoustic</option></select>
+        </div>
+        <div class="field"><label>Tipo de servicio</label>
+          <select id="e-service"><option>Intra US</option><option>Intra MX</option><option>HWAF</option><option>OBC</option><option>NB BX</option><option>SB BX</option><option>Fast Boat</option><option>NFO</option><option>Charter</option><option>Parcel</option><option>Other Currency</option></select>
+        </div>
+        <div class="field"><label>Quote $</label><input type="number" id="e-quote"/>
+          <div class="quote-ts-hint" id="e-quote-hint"></div>
+        </div>
+        <div class="field"><label>Ciudad origen</label><input type="text" id="e-origin"/></div>
+        <div class="field"><label>Ciudad destino</label><input type="text" id="e-dest"/></div>
+      </div>
+      <div class="modal-grid full" style="margin-top:0"><div class="field"><label>Comentarios</label><textarea id="e-comments"></textarea></div></div>
+      <div id="msg-toggle-wrap">
+        <div class="modal-section">Mensaje de plataforma</div>
+        <div class="msg-toggle">
+          <span class="msg-toggle-label">🔔 Mensaje pendiente en plataforma externa</span>
+          <input type="checkbox" id="e-has-message"/>
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:4px;">Power Automate activa esto automáticamente. Desmarcar al atender.</div>
+      </div>
+      <div id="e-bidclose-section">
+        <div class="modal-section" style="margin-top:4px">Cierre de ventana de cotización</div>
+        <div class="field" style="margin-bottom:4px"><input type="datetime-local" id="e-bidclose" oninput="onManualEdit()"/></div>
+        <div class="bid-preview" id="bid-preview"></div>
+        <button class="extend-btn" onclick="toggleExtend()"><i class="ti ti-clock-plus"></i> Extender ventana desde ahora</button>
+        <div class="extend-confirm" id="extend-box">
+          <p style="font-size:12px;color:rgba(255,255,255,.9);margin-bottom:8px;">Suma desde <strong>este momento</strong>.</p>
+          <div class="calc-row">
+            <div class="field"><label>Días</label><input type="number" id="ex-days" min="0" placeholder="0" oninput="calcExtend()"/></div>
+            <div class="field"><label>Horas</label><input type="number" id="ex-hours" min="0" max="23" placeholder="0" oninput="calcExtend()"/></div>
+            <div class="field"><label>Minutos</label><input type="number" id="ex-mins" min="0" max="59" placeholder="0" oninput="calcExtend()"/></div>
+          </div>
+          <div class="calc-result-line empty" id="ex-result" style="margin-bottom:8px"><i class="ti ti-clock"></i><span id="ex-text">Ingresa tiempo a extender</span></div>
+          <div class="erow">
+            <button class="mbtn mbtn-save" style="font-size:11px;padding:5px 12px" onclick="applyExtend()">Aplicar</button>
+            <button class="mbtn mbtn-cancel" style="font-size:11px;padding:5px 12px" onclick="toggleExtend()">Cancelar</button>
+          </div>
+        </div>
+      </div>
+      <div id="e-ts-wrap" style="display:none"><p class="ts-line" id="e-ts-text"></p><p class="ts-line" id="e-quoted-ts-text"></p></div>
+      <div class="modal-section">Status</div>
+      <div class="pills-wrap" id="status-pills"></div>
+      <div id="verif-quotes-section">
+        <div class="modal-section">Verificaciones — Quotes</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <label class="check-label"><input type="checkbox" id="e-ia"/> Internal Award</label>
+          <label class="check-label"><input type="checkbox" id="e-ac"/> Award Confirmed (ext.)</label>
+          <label class="check-label"><input type="checkbox" id="e-ho"/> Handed off to Ops</label>
+          <label class="check-label"><input type="checkbox" id="e-cv"/> Cost Verification</label>
+        </div>
+      </div>
+      <div id="verif-running-section" style="display:none">
+        <div class="modal-section">Verificaciones — Running</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <label class="check-label"><input type="checkbox" id="e-r2a"/> 2nd Auth</label>
+          <label class="check-label"><input type="checkbox" id="e-rci"/> Costo igual</label>
+          <label class="check-label"><input type="checkbox" id="e-rcbp"/> Customer / Bill To Profile</label>
+        </div>
+      </div>
+      <div id="verif-hist-section" style="display:none">
+        <div class="modal-section">Verificaciones — Quotes</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;" id="hist-verif-q"></div>
+        <div class="modal-section">Verificaciones — Running</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;" id="hist-verif-r"></div>
+      </div>
+      <div id="hist-recover-wrap" style="display:none">
+        <div class="modal-section">Recuperar a</div>
+        <div class="dest-selector">
+          <button class="dest-btn" id="dest-quotes" onclick="selectDest('quotes')"><i class="ti ti-list"></i><br>Quotes</button>
+          <button class="dest-btn" id="dest-running" onclick="selectDest('running')"><i class="ti ti-truck"></i><br>Running</button>
+        </div>
+      </div>
+      <div class="validation-msg" id="validation-msg"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="mbtn mbtn-danger" id="to-hist-btn" onclick="manualToHistorico()">Mover a Histórico</button>
+      <button class="mbtn mbtn-recover" id="recover-btn" style="display:none" onclick="recoverFromHistorico()"><i class="ti ti-arrow-back-up"></i> Recuperar</button>
+      <button class="mbtn mbtn-cancel" onclick="closeModal('modal-edit')">Cancelar</button>
+      <button class="mbtn mbtn-save" id="save-edit-btn" onclick="saveEdit()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// SHAREPOINT CONFIG — Actualiza esta URL si el sitio cambia
+// ═══════════════════════════════════════════════════════════════
+const SP_SITE = 'https://ascentglobal.sharepoint.com/sites/Ascent-SkyAngel';
+const SP_LIST = 'Intake3PP';
+const SP_API  = `${SP_SITE}/_api/web/lists/getbytitle('${SP_LIST}')/items`;
+const SP_HDR  = { 'Accept': 'application/json;odata=nometadata', 'Content-Type': 'application/json;odata=nometadata' };
+
+// ═══════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════
+const Q_STATUSES  = ['PENDING','NEW','RFQ','QUOTED','AWARDED','BID_CLOSED','LOST','CANCELLED','REJECTED','DECLINED','CXL','Lose'];
+const R_STATUSES  = ['In Transit','Delivered','Delivered & Audited','Dry Run','Awarded/Cancelled'];
+const NO_CMT_REQ  = ['Parcel','Other Currency'];
+const HIST_BASE   = ['LOST','CANCELLED','DECLINED','REJECTED'];
+const AUTO_CLOSE  = ['PENDING','NEW','RFQ','QUOTED'];
+const NEEDS_BASE  = ['LOST','CANCELLED','DECLINED','REJECTED'];
+const WON_ST      = ['In Transit','Delivered','Delivered & Audited'];
+const STATUS_GROUPS = {
+  quote_process:['PENDING','NEW','RFQ','QUOTED','AWARDED'],
+  bid_closed:['BID_CLOSED'],
+  lost_group:['LOST','Lose'],
+  cancelled_group:['CANCELLED','CXL'],
+  rejected:['REJECTED'],
+  declined:['DECLINED'],
+  won:['In Transit','Delivered','Delivered & Audited'],
+  won_cancelled:['Dry Run','Awarded/Cancelled']
+};
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let data = { quotes:[], running:[], historico:[] };
+let editingId=null, editingSource='quotes', sortField='bidClose', sortAsc=true;
+let sortFieldR='auth1', sortAscR=true, currentStatus=null, recoverDest=null, extendVisible=false;
+let pendingBidCloseISO=null, popoverId=null, popoverSource=null;
+// Map: our local id → SharePoint item ID
+let spIdMap = {};
+
+// ═══════════════════════════════════════════════════════════════
+// SHAREPOINT API HELPERS
+// ═══════════════════════════════════════════════════════════════
+async function getRequestDigest() {
+  const r = await fetch(`${SP_SITE}/_api/contextinfo`, {
+    method: 'POST',
+    headers: { 'Accept': 'application/json;odata=nometadata' },
+    credentials: 'include'
+  });
+  const d = await r.json();
+  return d.FormDigestValue;
+}
+
+async function spGet(url) {
+  const r = await fetch(url, { headers: SP_HDR, credentials: 'include' });
+  if (!r.ok) throw new Error(`SP GET ${r.status}`);
+  return r.json();
+}
+
+async function spPost(body) {
+  const digest = await getRequestDigest();
+  const r = await fetch(SP_API, {
+    method: 'POST',
+    headers: { ...SP_HDR, 'X-RequestDigest': digest },
+    body: JSON.stringify(body),
+    credentials: 'include'
+  });
+  if (!r.ok) throw new Error(`SP POST ${r.status}`);
+  return r.json();
+}
+
+async function spPatch(spItemId, body) {
+  const digest = await getRequestDigest();
+  const r = await fetch(`${SP_API}(${spItemId})`, {
+    method: 'POST',
+    headers: { ...SP_HDR, 'X-RequestDigest': digest, 'X-HTTP-Method': 'MERGE', 'IF-MATCH': '*' },
+    body: JSON.stringify(body),
+    credentials: 'include'
+  });
+  if (!r.ok) throw new Error(`SP PATCH ${r.status}`);
+}
+
+async function spDelete(spItemId) {
+  const digest = await getRequestDigest();
+  await fetch(`${SP_API}(${spItemId})`, {
+    method: 'POST',
+    headers: { ...SP_HDR, 'X-RequestDigest': digest, 'X-HTTP-Method': 'DELETE', 'IF-MATCH': '*' },
+    credentials: 'include'
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAPPING: SP item ↔ local object
+// ═══════════════════════════════════════════════════════════════
+function spToLocal(item) {
+  const board = item.board || 'quotes';
+  const status = item.status || 'PENDING';
+  return {
+    id: 'sp_' + item.Id,
+    spId: item.Id,
+    auth1: item.Title || '',
+    ref: item.ref || '',
+    customer: item.customer || '',
+    service: item.service || '',
+    status: ['In Transit','Delivered','Delivered & Audited','Dry Run','Awarded/Cancelled'].includes(status) ? 'AWARDED' : status,
+    runStatus: ['In Transit','Delivered','Delivered & Audited','Dry Run','Awarded/Cancelled'].includes(status) ? status : 'In Transit',
+    board,
+    bidClose: item.bidClose || null,
+    quote: item.quote || 0,
+    origin: item.origin || '',
+    dest: item.dest || '',
+    comments: item.comments || '',
+    createdAt: item.createdAt || item.Created || new Date().toISOString(),
+    quotedAt: item.quotedAt || null,
+    movedAt: item.movedAt || null,
+    hasMessage: item.hasMessage || false,
+    ia: item.ia || false,
+    ac: item.ac || false,
+    ho: item.ho || false,
+    cv: item.cv || false,
+    r2a: item.r2a || false,
+    rci: item.rci || false,
+    rcbp: item.rcbp || false
+  };
+}
+
+function localToSP(t, board) {
+  const status = board === 'running' ? (t.runStatus || 'In Transit') : (t.status || 'PENDING');
+  return {
+    Title: t.auth1 || '',
+    board: board || t.board || 'quotes',
+    ref: t.ref || '',
+    customer: t.customer || '',
+    service: t.service || '',
+    status: status,
+    bidClose: t.bidClose || null,
+    quote: t.quote || 0,
+    origin: t.origin || '',
+    dest: t.dest || '',
+    comments: t.comments || '',
+    createdAt: t.createdAt || new Date().toISOString(),
+    quotedAt: t.quotedAt || null,
+    movedAt: t.movedAt || null,
+    hasMessage: t.hasMessage || false,
+    ia: t.ia || false,
+    ac: t.ac || false,
+    ho: t.ho || false,
+    cv: t.cv || false,
+    r2a: t.r2a || false,
+    rci: t.rci || false,
+    rcbp: t.rcbp || false
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOAD FROM SHAREPOINT
+// ═══════════════════════════════════════════════════════════════
+async function loadFromSP() {
+  showLoading('Cargando datos de SharePoint...');
+  hideError();
+  try {
+    let allItems = [];
+    let url = `${SP_API}?$select=*&$orderby=Id asc&$top=1000`;
+    while (url) {
+      const d = await spGet(url);
+      allItems = allItems.concat(d.value);
+      url = d['odata.nextLink'] || null;
+    }
+    data.quotes = [];
+    data.running = [];
+    data.historico = [];
+    spIdMap = {};
+    allItems.forEach(item => {
+      const local = spToLocal(item);
+      spIdMap[local.id] = item.Id;
+      if (local.board === 'running') data.running.push(local);
+      else if (local.board === 'historico') data.historico.push(local);
+      else data.quotes.push(local);
+    });
+    hideLoading();
+    checkAutoBidClosed();
+    renderQuotes();
+    updateBadges();
+  } catch(e) {
+    hideLoading();
+    showError('No se pudo conectar a SharePoint. Verifica que estás en la red de Ascent y recarga la página. (' + e.message + ')');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SAVE / UPDATE / DELETE IN SHAREPOINT
+// ═══════════════════════════════════════════════════════════════
+async function saveTenderSP(t, board) {
+  showLoading('Guardando...');
+  try {
+    const body = localToSP(t, board);
+    if (t.spId) {
+      await spPatch(t.spId, body);
+    } else {
+      const created = await spPost(body);
+      t.spId = created.Id;
+      t.id = 'sp_' + created.Id;
+      spIdMap[t.id] = created.Id;
+    }
+    hideLoading();
+  } catch(e) {
+    hideLoading();
+    showError('Error al guardar: ' + e.message);
+    throw e;
+  }
+}
+
+async function patchFieldSP(t, fields) {
+  if (!t.spId) return;
+  try { await spPatch(t.spId, fields); }
+  catch(e) { showError('Error al actualizar: ' + e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════════
+function showLoading(msg) {
+  document.getElementById('loading-text').textContent = msg || 'Cargando...';
+  document.getElementById('loading-overlay').classList.remove('hidden');
+}
+function hideLoading() { document.getElementById('loading-overlay').classList.add('hidden'); }
+function showError(msg) {
+  document.getElementById('error-text').textContent = msg;
+  document.getElementById('error-banner').classList.add('show');
+}
+function hideError() { document.getElementById('error-banner').classList.remove('show'); }
+
+// ═══════════════════════════════════════════════════════════════
+// AUTO BID CLOSED
+// ═══════════════════════════════════════════════════════════════
+function checkAutoBidClosed() {
+  const now = Date.now();
+  data.quotes.forEach(t => {
+    if (AUTO_CLOSE.includes(t.status) && t.bidClose && new Date(t.bidClose).getTime() < now) {
+      t.status = 'BID_CLOSED';
+      patchFieldSP(t, { status: 'BID_CLOSED' });
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUTO MOVE LOGIC
+// ═══════════════════════════════════════════════════════════════
+function missingForHist(t) {
+  const m = [];
+  if (!t.auth1) m.push('Auth 1');
+  if (!t.service) m.push('Servicio');
+  if (!t.origin) m.push('Origen');
+  if (!t.dest) m.push('Destino');
+  if (t.status === 'REJECTED' && !NO_CMT_REQ.includes(t.service) && !(t.comments && t.comments.trim())) m.push('Comentarios');
+  return m;
+}
+function canAutoToHist(t) { return HIST_BASE.includes(t.status) && missingForHist(t).length === 0; }
+function canAutoToRunning(t) { return t.status === 'AWARDED' && t.quote > 0 && t.ia && t.ac && t.ho && t.cv; }
+
+async function checkAutoMove() {
+  let moved = false;
+  const toRunning = data.quotes.filter(t => canAutoToRunning(t));
+  const toHistQ   = data.quotes.filter(t => canAutoToHist(t));
+  for (const t of toRunning) {
+    t.board = 'running'; t.runStatus = 'In Transit'; t.movedAt = new Date().toISOString();
+    t.r2a = false; t.rci = false; t.rcbp = false;
+    await patchFieldSP(t, { board: 'running', status: 'In Transit', movedAt: t.movedAt, r2a: false, rci: false, rcbp: false });
+    data.quotes = data.quotes.filter(x => x.id !== t.id);
+    data.running.push(t); moved = true;
+  }
+  for (const t of toHistQ) {
+    t.board = 'historico'; t.movedAt = new Date().toISOString();
+    await patchFieldSP(t, { board: 'historico', movedAt: t.movedAt });
+    data.quotes = data.quotes.filter(x => x.id !== t.id);
+    data.historico.push(t); moved = true;
+  }
+  // Running → Histórico
+  const toHistR = data.running.filter(t =>
+    t.runStatus === 'Awarded/Cancelled' ||
+    (t.runStatus === 'Delivered' && t.r2a && t.rci && t.rcbp) ||
+    ((t.runStatus === 'Delivered & Audited' || t.runStatus === 'Dry Run') && t.r2a && t.rci && t.rcbp)
+  );
+  for (const t of toHistR) {
+    if (t.runStatus === 'Delivered' && t.r2a && t.rci && t.rcbp) t.runStatus = 'Delivered & Audited';
+    t.board = 'historico'; t.status = t.runStatus; t.movedAt = new Date().toISOString();
+    await patchFieldSP(t, { board: 'historico', status: t.runStatus, movedAt: t.movedAt });
+    data.running = data.running.filter(x => x.id !== t.id);
+    data.historico.push(t); moved = true;
+  }
+  return moved;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CALCS (bid close window)
+// ═══════════════════════════════════════════════════════════════
+function calcNew() {
+  const d=parseInt(document.getElementById('nc-days').value)||0,h=parseInt(document.getElementById('nc-hours').value)||0,m=parseInt(document.getElementById('nc-mins').value)||0;
+  const el=document.getElementById('nc-result'),tx=document.getElementById('nc-text');
+  if(!d&&!h&&!m){el.classList.add('empty');tx.textContent='Ingresa días / horas / minutos';document.getElementById('n-bidclose').value='';return;}
+  const result=new Date(Date.now()+(d*86400+h*3600+m*60)*1000);
+  el.classList.remove('empty');tx.textContent=`Cierre: ${fmtTs(result.toISOString())}`;
+  document.getElementById('n-bidclose').value=toLocalInput(result);
+}
+function onManualNew(){['nc-days','nc-hours','nc-mins'].forEach(id=>document.getElementById(id).value='');document.getElementById('nc-result').classList.add('empty');document.getElementById('nc-text').textContent='Ingresa días / horas / minutos';}
+function calcExtend(){
+  const d=parseInt(document.getElementById('ex-days').value)||0,h=parseInt(document.getElementById('ex-hours').value)||0,m=parseInt(document.getElementById('ex-mins').value)||0;
+  const el=document.getElementById('ex-result'),tx=document.getElementById('ex-text');
+  if(!d&&!h&&!m){el.classList.add('empty');tx.textContent='Ingresa tiempo a extender';pendingBidCloseISO=null;return;}
+  const result=new Date(Date.now()+(d*86400+h*3600+m*60)*1000);
+  pendingBidCloseISO=result.toISOString();el.classList.remove('empty');tx.textContent=`Nuevo cierre: ${fmtTs(pendingBidCloseISO)}`;
+}
+function applyExtend(){
+  if(!pendingBidCloseISO){alert('Ingresa al menos un valor.');return;}
+  document.getElementById('e-bidclose').value=toLocalInput(new Date(pendingBidCloseISO));
+  const prev=document.getElementById('bid-preview');prev.textContent=`✓ Ventana extendida a: ${fmtTs(pendingBidCloseISO)}`;prev.classList.add('updated');toggleExtend();
+}
+function onManualEdit(){
+  const val=document.getElementById('e-bidclose').value;
+  if(val){pendingBidCloseISO=new Date(val).toISOString();const prev=document.getElementById('bid-preview');prev.textContent=`Cierre: ${fmtTs(pendingBidCloseISO)}`;prev.classList.remove('updated');}
+  else{pendingBidCloseISO=null;document.getElementById('bid-preview').textContent='';}
+}
+function toggleExtend(){
+  extendVisible=!extendVisible;
+  const box=document.getElementById('extend-box');box.style.display=extendVisible?'block':'none';
+  if(extendVisible){['ex-days','ex-hours','ex-mins'].forEach(id=>document.getElementById(id).value='');document.getElementById('ex-result').classList.add('empty');document.getElementById('ex-text').textContent='Ingresa tiempo a extender';pendingBidCloseISO=null;}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MESSAGE BELL
+// ═══════════════════════════════════════════════════════════════
+async function toggleMessage(id, source) {
+  const list = source==='running' ? data.running : data.quotes;
+  const t = list.find(x=>x.id===id); if(!t) return;
+  t.hasMessage = !t.hasMessage;
+  await patchFieldSP(t, { hasMessage: t.hasMessage });
+  if(source==='running') renderRunning(); else renderQuotes();
+}
+function bellCell(t, source) {
+  if(t.hasMessage) return `<div class="msg-bell" onclick="toggleMessage('${t.id}','${source}')" title="Mensaje pendiente — click para marcar como leído">🔔</div>`;
+  return `<div class="msg-bell read" title="Sin mensajes pendientes">🔕</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATUS POPOVER
+// ═══════════════════════════════════════════════════════════════
+function openStatusPopover(event, id, source) {
+  event.stopPropagation(); closeStatusPopover();
+  popoverId=id; popoverSource=source;
+  const list=source==='running'?data.running:data.quotes;
+  const t=list.find(x=>x.id===id); if(!t) return;
+  const statuses=source==='running'?R_STATUSES:Q_STATUSES;
+  const current=source==='running'?(t.runStatus||'In Transit'):(t.status||'PENDING');
+  document.getElementById('spills').innerHTML=statuses.map(s=>`<button class="spill${s===current?' active':''}" onclick="applyStatusPopover('${s}')">${s}</button>`).join('');
+  const pop=document.getElementById('status-popover'); pop.classList.add('open');
+  const rect=event.target.getBoundingClientRect();
+  let left=rect.left,top=rect.bottom+6;
+  if(left+220>window.innerWidth-10)left=window.innerWidth-220-10;
+  if(top+140>window.innerHeight-10)top=rect.top-140-6;
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+}
+async function applyStatusPopover(newStatus) {
+  if(!popoverId) return;
+  const list=popoverSource==='running'?data.running:data.quotes;
+  const t=list.find(x=>x.id===popoverId); if(!t) return;
+  if(popoverSource==='running'){
+    if(newStatus==='Delivered & Audited'&&!(t.r2a&&t.rci&&t.rcbp)){alert('Delivered & Audited solo se alcanza automáticamente al completar las 3 verificaciones.');closeStatusPopover();return;}
+    t.runStatus=newStatus;
+    await patchFieldSP(t, {status: newStatus});
+  } else {
+    if(newStatus==='AWARDED'&&!(t.quote>0)){alert('No se puede marcar como AWARDED sin un valor en Quote $.');closeStatusPopover();return;}
+    t.status=newStatus;
+    if(newStatus==='QUOTED'&&t.quote>0&&!t.quotedAt){t.quotedAt=new Date().toISOString();}
+    await patchFieldSP(t, {status: newStatus, quotedAt: t.quotedAt||null});
+  }
+  closeStatusPopover();
+  const moved=await checkAutoMove();
+  renderQuotes(); renderRunning(); if(moved) renderHistorico();
+}
+function closeStatusPopover(){document.getElementById('status-popover').classList.remove('open');popoverId=null;popoverSource=null;}
+document.addEventListener('click',function(e){const pop=document.getElementById('status-popover');if(pop.classList.contains('open')&&!pop.contains(e.target))closeStatusPopover();});
+
+// ═══════════════════════════════════════════════════════════════
+// BOARD CHECKBOXES
+// ═══════════════════════════════════════════════════════════════
+async function toggleBoardCheck(id, field, source) {
+  const list=source==='running'?data.running:data.quotes;
+  const t=list.find(x=>x.id===id); if(!t) return;
+  t[field]=!t[field];
+  await patchFieldSP(t, {[field]: t[field]});
+  const moved=await checkAutoMove();
+  if(source==='running') renderRunning(); else renderQuotes();
+  if(moved) renderHistorico();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER HELPERS
+// ═══════════════════════════════════════════════════════════════
+function getCountdown(iso){
+  if(!iso)return{label:'—',cls:'gray',mins:Infinity};
+  const diff=new Date(iso)-Date.now();
+  if(diff<0)return{label:'Cerrado',cls:'gray',mins:-1};
+  const tm=Math.floor(diff/60000),hh=Math.floor(tm/60),m=tm%60;
+  if(tm<=30)return{label:`${tm}m`,cls:'red',mins:tm};
+  if(tm<=120)return{label:`${hh}h ${m}m`,cls:'amber',mins:tm};
+  return{label:hh>=24?`${Math.floor(hh/24)}d ${hh%24}h`:`${hh}h ${m}m`,cls:'green',mins:tm};
+}
+function fmtTs(iso){if(!iso)return'—';return new Date(iso).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});}
+function fmtMinutes(ms){if(!ms||ms<0)return'—';const m=Math.round(ms/60000);if(m<60)return`${m}m`;const hh=Math.floor(m/60),r=m%60;return r?`${hh}h ${r}m`:`${hh}h`;}
+function toLocalInput(date){const off=date.getTimezoneOffset();return new Date(date.getTime()-off*60000).toISOString().slice(0,16);}
+function daysSince(iso){return iso?Math.floor((Date.now()-new Date(iso))/86400000):0;}
+function isBroseAlert(t){return t.customer==='Brose'&&(t.service==='HWAF'||t.service==='Fast Boat');}
+function rChecks(t){return[t.r2a,t.rci,t.rcbp].filter(Boolean).length;}
+function cbadge(c){const n={OP:'OP Mobility',Brose:'Brose',Webasto:'Webasto',Vibracoustic:'Vibracoustic'};return`<span class="cbadge cu-${c}">${n[c]||c}</span>`;}
+function sbadge(s,id,source){
+  const key=s.replace(/[\s&\/]+/g,'_');
+  const map={PENDING:'Pending',NEW:'New',RFQ:'RFQ',QUOTED:'Quoted',BID_CLOSED:'Bid Closed',LOST:'Lost',AWARDED:'Awarded',DECLINED:'Declined',CANCELLED:'Cancelled',REJECTED:'Rejected',CXL:'CXL',Lose:'Lose','In_Transit':'In Transit',Delivered:'Delivered','Delivered_Audited':'Delivered & Audited','Dry_Run':'Dry Run','Awarded_Cancelled':'Awarded/Cancelled'};
+  const label=map[key]||s;
+  if(id&&source)return`<span class="sbadge s-${key} sbadge-clickable" title="Click para cambiar status" onclick="openStatusPopover(event,'${id}','${source}')">${label} <i class="ti ti-chevron-down" style="font-size:9px"></i></span>`;
+  return`<span class="sbadge s-${key}">${label}</span>`;
+}
+function boardCb(val,id,field,source){return`<div class="board-cb${val?' checked':''}" onclick="toggleBoardCheck('${id}','${field}','${source}')" title="${val?'Desmarcar':'Marcar'}"></div>`;}
+function histCb(val){return`<div class="hcb${val?' on':''}"></div>`;}
+function warnIcon(label){return`<span class="missing-icon" title="⚠ Falta: ${label}">⚠</span>`;}
+function needsMoveQ(t){return NEEDS_BASE.includes(t.status)||t.status==='AWARDED';}
+function needsComment(t){return t.status==='REJECTED'&&!NO_CMT_REQ.includes(t.service)&&!(t.comments&&t.comments.trim());}
+function quoteDisplay(t){
+  const qd=t.quote?`$${Number(t.quote).toLocaleString()}`:'—';
+  if(t.quotedAt&&t.quote>0){const ms=t.createdAt?new Date(t.quotedAt)-new Date(t.createdAt):null;return`<span style="font-size:12px">${qd}</span>${ms?` <span style="font-size:10px;color:#6b7280">(${fmtMinutes(ms)})</span>`:''}`;}
+  return`<span style="font-size:12px">${qd}</span>`;
+}
+function quoteRowClass(t){
+  const cd=getCountdown(t.bidClose);
+  if(!t.quote&&cd.mins>=0&&cd.mins<20)return'urgent-no-quote';
+  if(!t.quote&&(t.status==='BID_CLOSED'||t.status==='LOST'))return'closed-no-quote';
+  return'';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER QUOTES
+// ═══════════════════════════════════════════════════════════════
+function renderMetricsQ(){
+  const active=data.quotes.filter(t=>['PENDING','NEW','RFQ','QUOTED','AWARDED','BID_CLOSED'].includes(t.status));
+  const urgent=active.filter(t=>{const c=getCountdown(t.bidClose);return c.mins>=0&&c.mins<=30;});
+  const warn=active.filter(t=>{const c=getCountdown(t.bidClose);return c.mins>30&&c.mins<=120;});
+  const withQ=active.filter(t=>t.quotedAt&&t.quote>0&&t.createdAt);
+  const avg=withQ.length?withQ.reduce((s,t)=>s+(new Date(t.quotedAt)-new Date(t.createdAt)),0)/withQ.length:null;
+  const msgs=data.quotes.filter(t=>t.hasMessage).length;
+  document.getElementById('metrics-quotes').innerHTML=`
+    <div class="metric"><div class="metric-label">Activos</div><div class="metric-value">${active.length}</div></div>
+    <div class="metric"><div class="metric-label">Urgentes &lt;30m</div><div class="metric-value red">${urgent.length}</div></div>
+    <div class="metric"><div class="metric-label">Atención &lt;2h</div><div class="metric-value amber">${warn.length}</div></div>
+    <div class="metric"><div class="metric-label">En RFQ</div><div class="metric-value">${active.filter(t=>t.status==='RFQ').length}</div></div>
+    <div class="metric"><div class="metric-label">Cotizados</div><div class="metric-value green">${active.filter(t=>t.status==='QUOTED').length}</div></div>
+    <div class="metric"><div class="metric-label">T. prom. cotización</div><div class="metric-value sm">${avg?fmtMinutes(avg):'—'}</div></div>
+    ${msgs?`<div class="metric"><div class="metric-label">Mensajes pend.</div><div class="metric-value amber">${msgs}</div></div>`:''}`;
+}
+
+function renderQuotes(){
+  renderMetricsQ();
+  const q=document.getElementById('q-search').value.toLowerCase();
+  const fc=document.getElementById('q-customer').value;
+  const fs=document.getElementById('q-status').value;
+  const fsv=document.getElementById('q-service').value;
+  let rows=data.quotes.filter(t=>{
+    if(fc&&t.customer!==fc)return false;if(fs&&t.status!==fs)return false;
+    if(fsv&&t.service!==fsv)return false;
+    if(q&&!`${t.auth1} ${t.ref} ${t.origin} ${t.dest} ${t.comments}`.toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>{
+    let va,vb;
+    if(sortField==='bidClose'){va=getCountdown(a.bidClose).mins;vb=getCountdown(b.bidClose).mins;}
+    else if(sortField==='customer'){va=a.customer;vb=b.customer;}
+    else if(sortField==='status'){va=a.status;vb=b.status;}
+    else{va=a.auth1||'';vb=b.auth1||'';}
+    if(va<vb)return sortAsc?-1:1;if(va>vb)return sortAsc?1:-1;return 0;
+  });
+  const tbody=document.getElementById('quotes-tbody');
+  const empty=document.getElementById('quotes-empty');
+  if(!rows.length){tbody.innerHTML='';empty.style.display='';updateBadges();return;}
+  empty.style.display='none';
+  tbody.innerHTML=rows.map(t=>{
+    const cd=getCountdown(t.bidClose);
+    const cdh=`<span class="countdown ${cd.cls}"><i class="ti ti-clock"></i>${cd.label}</span>`;
+    const rowClass=quoteRowClass(t);
+    const nm=needsMoveQ(t);
+    const nc=needsComment(t);
+    const auth1Cell=t.auth1?`<span class="overflow-text" style="max-width:83px" title="${t.auth1}">${t.auth1}</span>`:(nm?warnIcon('Auth 1'):'—');
+    const svcCell=t.service?`<span style="font-size:11px">${t.service}</span>`:(nm?warnIcon('Servicio'):'<span style="color:#9ca3af;font-size:11px">—</span>');
+    const quoteCell=t.quote>0?quoteDisplay(t):(t.status==='AWARDED'?warnIcon('Quote $'):`<span style="font-size:12px">—</span>`);
+    const commentsCell=nc?`<span style="display:inline-flex;align-items:center;gap:4px">${warnIcon('Comentario requerido')}<span style="font-size:11px;color:#9ca3af">Requerido</span></span>`:`<span class="overflow-text" style="max-width:105px;font-size:11px;color:#6b7280" title="${t.comments||''}">${t.comments||'—'}</span>`;
+    const originCell=t.origin?`<span class="overflow-text" style="max-width:63px;font-size:11px">${t.origin}</span>`:(nm?warnIcon('Origen'):'<span style="color:#9ca3af;font-size:11px">—</span>');
+    const destCell=t.dest?`<span class="overflow-text" style="max-width:63px;font-size:11px">${t.dest}</span>`:(nm?warnIcon('Destino'):'<span style="color:#9ca3af;font-size:11px">—</span>');
+    return`<tr class="${rowClass}">
+      <td style="text-align:center">${bellCell(t,'quotes')}</td>
+      <td>${auth1Cell}</td><td>${cdh}</td>
+      <td><span class="overflow-text" style="max-width:67px;color:#6b7280">${t.ref||'—'}</span></td>
+      <td>${cbadge(t.customer)}</td><td>${svcCell}</td>
+      <td>${sbadge(t.status,t.id,'quotes')}</td><td>${quoteCell}</td>
+      <td>${commentsCell}</td><td>${originCell}</td><td>${destCell}</td>
+      <td style="text-align:center">${boardCb(t.ia,t.id,'ia','quotes')}</td>
+      <td style="text-align:center">${boardCb(t.ac,t.id,'ac','quotes')}</td>
+      <td style="text-align:center">${boardCb(t.ho,t.id,'ho','quotes')}</td>
+      <td style="text-align:center">${boardCb(t.cv,t.id,'cv','quotes')}</td>
+      <td><button class="action-btn" onclick="openEdit('${t.id}','quotes')"><i class="ti ti-edit"></i> Editar</button></td>
+    </tr>`;
+  }).join('');
+  updateBadges();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER RUNNING
+// ═══════════════════════════════════════════════════════════════
+function renderMetricsR(){
+  const active=data.running.filter(t=>t.runStatus==='In Transit');
+  const full=data.running.filter(t=>rChecks(t)===3);
+  const alerts=data.running.filter(t=>isBroseAlert(t)&&daysSince(t.movedAt)>=7);
+  const msgs=data.running.filter(t=>t.hasMessage).length;
+  document.getElementById('metrics-running').innerHTML=`
+    <div class="metric"><div class="metric-label">Total Running</div><div class="metric-value">${data.running.length}</div></div>
+    <div class="metric"><div class="metric-label">In Transit</div><div class="metric-value">${active.length}</div></div>
+    <div class="metric"><div class="metric-label">Verificados</div><div class="metric-value green">${full.length}</div></div>
+    <div class="metric"><div class="metric-label">Pend. verificar</div><div class="metric-value amber">${data.running.filter(t=>rChecks(t)<3).length}</div></div>
+    <div class="metric"><div class="metric-label">Alertas Brose</div><div class="metric-value ${alerts.length>0?'red':''}">${alerts.length}</div></div>
+    ${msgs?`<div class="metric"><div class="metric-label">Mensajes pend.</div><div class="metric-value amber">${msgs}</div></div>`:''}`;
+}
+
+function renderRunning(){
+  renderMetricsR();
+  const q=(document.getElementById('r-search').value||'').toLowerCase();
+  const fc=document.getElementById('r-customer').value;
+  const fs=document.getElementById('r-status').value;
+  let list=data.running.filter(t=>{
+    if(fc&&t.customer!==fc)return false;if(fs&&t.runStatus!==fs)return false;
+    if(q&&!`${t.auth1} ${t.ref} ${t.origin} ${t.dest} ${t.comments}`.toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>{let va=a[sortFieldR]||'',vb=b[sortFieldR]||'';if(va<vb)return sortAscR?-1:1;if(va>vb)return sortAscR?1:-1;return 0;});
+  const tbody=document.getElementById('running-tbody');
+  const empty=document.getElementById('running-empty');
+  if(!list.length){tbody.innerHTML='';empty.style.display='';updateBadges();return;}
+  empty.style.display='none';
+  tbody.innerHTML=list.map(t=>{
+    const isAlert=isBroseAlert(t)&&daysSince(t.movedAt)>=7;
+    const daysIn=daysSince(t.movedAt);
+    const qd=t.quote?`$${Number(t.quote).toLocaleString()}`:'—';
+    return`<tr class="${isAlert?'alert-row':''}">
+      <td style="text-align:center">${bellCell(t,'running')}</td>
+      <td><div style="display:flex;align-items:center;gap:5px"><span class="overflow-text" style="max-width:75px" title="${t.auth1||''}">${t.auth1||'—'}</span>${isAlert?`<i class="ti ti-alert-triangle" style="color:#854F0B;font-size:13px;flex-shrink:0"></i>`:''}</div>${isAlert?`<span style="font-size:10px;color:#854F0B">${daysIn}d sin act.</span>`:''}</td>
+      <td><span class="overflow-text" style="max-width:67px;color:#6b7280">${t.ref||'—'}</span></td>
+      <td>${cbadge(t.customer)}</td>
+      <td><span style="font-size:11px">${t.service||'—'}</span></td>
+      <td>${sbadge(t.runStatus||'In Transit',t.id,'running')}</td>
+      <td style="font-size:12px">${qd}</td>
+      <td><span class="overflow-text" style="max-width:63px;font-size:11px">${t.origin||'—'}</span></td>
+      <td><span class="overflow-text" style="max-width:63px;font-size:11px">${t.dest||'—'}</span></td>
+      <td><span class="overflow-text" style="max-width:105px;font-size:11px;color:#6b7280" title="${t.comments||''}">${t.comments||'—'}</span></td>
+      <td style="text-align:center">${boardCb(t.r2a,t.id,'r2a','running')}</td>
+      <td style="text-align:center">${boardCb(t.rci,t.id,'rci','running')}</td>
+      <td style="text-align:center">${boardCb(t.rcbp,t.id,'rcbp','running')}</td>
+      <td><button class="action-btn" onclick="openEdit('${t.id}','running')"><i class="ti ti-edit"></i> Editar</button></td>
+    </tr>`;
+  }).join('');
+  updateBadges();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER HISTÓRICO
+// ═══════════════════════════════════════════════════════════════
+function renderHistorico(){
+  const q=(document.getElementById('h-search').value||'').toLowerCase();
+  const fc=document.getElementById('h-customer').value;
+  const list=data.historico.filter(t=>{
+    if(fc&&t.customer!==fc)return false;
+    if(q&&!`${t.auth1} ${t.ref} ${t.origin} ${t.dest}`.toLowerCase().includes(q))return false;
+    return true;
+  });
+  const tbody=document.getElementById('hist-tbody');
+  const empty=document.getElementById('hist-empty');
+  if(!list.length){tbody.innerHTML='';empty.style.display='';updateBadges();return;}
+  empty.style.display='none';
+  tbody.innerHTML=list.slice().reverse().map(t=>`<tr>
+    <td><span class="overflow-text" style="max-width:83px">${t.auth1||'—'}</span></td>
+    <td><span class="overflow-text" style="max-width:63px;color:#6b7280">${t.ref||'—'}</span></td>
+    <td>${cbadge(t.customer)}</td>
+    <td style="font-size:11px">${t.service||'—'}</td>
+    <td>${sbadge(t.status||t.runStatus||'LOST')}</td>
+    <td style="font-size:12px">${t.quote?'$'+Number(t.quote).toLocaleString():'—'}</td>
+    <td><span class="overflow-text" style="max-width:100px;font-size:11px;color:#6b7280">${t.comments||'—'}</span></td>
+    <td style="font-size:11px">${t.origin||'—'}</td>
+    <td style="font-size:11px">${t.dest||'—'}</td>
+    <td style="font-size:11px">${fmtTs(t.createdAt||t.movedAt)}</td>
+    <td style="font-size:11px">${t.quotedAt?fmtTs(t.quotedAt):'<span style="color:#9ca3af">—</span>'}</td>
+    <td style="text-align:center">${histCb(t.ia)}</td><td style="text-align:center">${histCb(t.ac)}</td>
+    <td style="text-align:center">${histCb(t.ho)}</td><td style="text-align:center">${histCb(t.cv)}</td>
+    <td style="text-align:center">${histCb(t.r2a)}</td><td style="text-align:center">${histCb(t.rci)}</td>
+    <td style="text-align:center">${histCb(t.rcbp)}</td>
+    <td><button class="action-btn" onclick="openEdit('${t.id}','historico')"><i class="ti ti-edit"></i> Ver</button></td>
+  </tr>`).join('');
+  updateBadges();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RESUMEN
+// ═══════════════════════════════════════════════════════════════
+function getMultiSel(id){return Array.from(document.getElementById(id).selectedOptions).map(o=>o.value);}
+function initResumenFilters(){
+  const now=new Date();
+  const years=new Set(),months=new Set();
+  [...data.quotes,...data.running,...data.historico].forEach(t=>{const d=new Date(t.createdAt||t.movedAt||'');if(!isNaN(d)){years.add(d.getFullYear());months.add(d.getMonth()+1);}});
+  years.add(now.getFullYear());months.add(now.getMonth()+1);
+  const ySel=document.getElementById('res-years');ySel.innerHTML='';
+  [...years].sort((a,b)=>b-a).forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;if(y===now.getFullYear())o.selected=true;ySel.appendChild(o);});
+  const mSel=document.getElementById('res-months');mSel.innerHTML='';
+  const mNames=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  [...months].sort((a,b)=>a-b).forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=mNames[m-1];o.selected=true;mSel.appendChild(o);});
+}
+function clearResFilters(){
+  const now=new Date();
+  Array.from(document.getElementById('res-years').options).forEach(o=>o.selected=(parseInt(o.value)===now.getFullYear()));
+  Array.from(document.getElementById('res-months').options).forEach(o=>o.selected=true);
+  ['res-customers','res-services','res-status-groups'].forEach(id=>{Array.from(document.getElementById(id).options).forEach(o=>o.selected=false);});
+  renderResumen();
+}
+function renderResumen(){
+  const selYears=getMultiSel('res-years').map(Number);
+  const selMonths=getMultiSel('res-months').map(Number);
+  const selCustomers=getMultiSel('res-customers');
+  const selGroups=getMultiSel('res-status-groups');
+  const selServices=getMultiSel('res-services');
+  let allowedStatuses=null;
+  if(selGroups.length>0){allowedStatuses=new Set();selGroups.forEach(g=>{(STATUS_GROUPS[g]||[]).forEach(s=>allowedStatuses.add(s));});}
+  const allItems=[
+    ...data.quotes.map(t=>({...t,_status:t.status})),
+    ...data.running.map(t=>({...t,_status:t.runStatus})),
+    ...data.historico.map(t=>({...t,_status:t.status||t.runStatus})),
+  ];
+  const items=allItems.filter(t=>{
+    const d=new Date(t.createdAt||t.movedAt||'');if(isNaN(d))return false;
+    const yr=d.getFullYear(),mo=d.getMonth()+1;
+    if(selYears.length&&!selYears.includes(yr))return false;
+    if(selMonths.length&&!selMonths.includes(mo))return false;
+    if(selCustomers.length&&!selCustomers.includes(t.customer))return false;
+    if(allowedStatuses&&!allowedStatuses.has(t._status))return false;
+    if(selServices.length&&!selServices.includes(t.service))return false;
+    return true;
+  });
+  const total=items.length;
+  const withQuote=items.filter(t=>t.quote>0);
+  const quoted=items.filter(t=>t.quotedAt&&t.quote>0);
+  const won=items.filter(t=>WON_ST.includes(t._status));
+  const lost=items.filter(t=>['LOST','CANCELLED','REJECTED','DECLINED','CXL','Lose'].includes(t._status));
+  const revenueWon=won.reduce((s,t)=>s+(t.quote||0),0);
+  const withTimes=items.filter(t=>t.quotedAt&&t.createdAt&&t.quote>0);
+  const avgTime=withTimes.length?withTimes.reduce((s,t)=>s+(new Date(t.quotedAt)-new Date(t.createdAt)),0)/withTimes.length:null;
+  const quotedPct=total>0?Math.round(quoted.length/total*100):0;
+  const wonRate=total>0?Math.round(won.length/total*100):0;
+  const mN=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const tags=[];
+  if(selYears.length)tags.push(`Año: ${selYears.join(', ')}`);
+  if(selMonths.length&&selMonths.length<12)tags.push(`Meses: ${selMonths.map(m=>mN[m-1]).join(', ')}`);
+  if(selCustomers.length)tags.push(`Clientes: ${selCustomers.join(', ')}`);
+  if(selGroups.length)tags.push(`Grupos: ${selGroups.join(', ')}`);
+  if(selServices.length)tags.push(`Servicios: ${selServices.join(', ')}`);
+  document.getElementById('res-applied-tags').innerHTML=tags.length?`Filtros activos: ${tags.map(t=>`<span>${t}</span>`).join('')}`:'';
+  const custMap={};
+  items.forEach(t=>{if(t.customer){if(!custMap[t.customer])custMap[t.customer]={count:0,wonVal:0};custMap[t.customer].count++;if(WON_ST.includes(t._status))custMap[t.customer].wonVal+=(t.quote||0);}});
+  const custRows=Object.entries(custMap).sort((a,b)=>b[1].count-a[1].count);
+  const svcMap={};items.forEach(t=>{if(t.service)svcMap[t.service]=(svcMap[t.service]||0)+1;});
+  const svcRows=Object.entries(svcMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxSvc=svcRows[0]?svcRows[0][1]:1;
+  const stMap={};items.forEach(t=>{if(t._status)stMap[t._status]=(stMap[t._status]||0)+1;});
+  const stRows=Object.entries(stMap).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('resumen-content').innerHTML=total===0
+    ?`<div class="empty-state">No hay registros para los filtros seleccionados.</div>`
+    :`<div class="res-metrics">
+      <div class="res-card"><div class="res-card-label">Total tenders</div><div class="res-card-value blue">${total}</div></div>
+      <div class="res-card"><div class="res-card-label">Con cotización</div><div class="res-card-value">${withQuote.length}</div></div>
+      <div class="res-card"><div class="res-card-label">% Cotizados</div><div class="res-card-value ${quotedPct>=50?'green':'amber'}">${quotedPct}%</div></div>
+      <div class="res-card"><div class="res-card-label">Won</div><div class="res-card-value green">${won.length}</div></div>
+      <div class="res-card"><div class="res-card-label">Lost / Cancelled</div><div class="res-card-value red">${lost.length}</div></div>
+      <div class="res-card"><div class="res-card-label">Win rate</div><div class="res-card-value ${wonRate>=50?'green':'amber'}">${wonRate}%</div></div>
+      <div class="res-card"><div class="res-card-label">T. prom. cotización</div><div class="res-card-value sm">${avgTime?fmtMinutes(avgTime):'—'}</div></div>
+      <div class="res-card"><div class="res-card-label">Revenue Won</div><div class="res-card-value sm green">$${revenueWon.toLocaleString()}</div></div>
+    </div>
+    ${custRows.length?`<div class="res-section-title">Por cliente</div>
+    <table class="res-table"><thead><tr><th>Cliente</th><th>Tenders</th><th>% total</th><th>Revenue Won</th></tr></thead>
+    <tbody>${custRows.map(([c,r])=>`<tr><td>${cbadge(c)}</td><td>${r.count}</td><td><div class="res-bar-wrap"><div class="res-bar-bg"><div class="res-bar-fill" style="width:${Math.round(r.count/total*100)}%;background:#185FA5"></div></div><span style="font-size:11px;color:#6b7280">${Math.round(r.count/total*100)}%</span></div></td><td>${r.wonVal?'$'+r.wonVal.toLocaleString():'—'}</td></tr>`).join('')}</tbody></table>`:''}
+    ${svcRows.length?`<div class="res-section-title">Por servicio</div>
+    <table class="res-table"><thead><tr><th>Servicio</th><th>Tenders</th><th style="width:40%">Distribución</th></tr></thead>
+    <tbody>${svcRows.map(([svc,cnt])=>`<tr><td style="font-size:11px">${svc}</td><td>${cnt}</td><td><div class="res-bar-wrap"><div class="res-bar-bg"><div class="res-bar-fill" style="width:${Math.round(cnt/maxSvc*100)}%;background:#185FA5"></div></div><span style="font-size:11px;color:#6b7280">${cnt}</span></div></td></tr>`).join('')}</tbody></table>`:''}
+    ${stRows.length?`<div class="res-section-title">Por status</div>
+    <table class="res-table"><thead><tr><th>Status</th><th>Tenders</th><th style="width:40%">Distribución</th></tr></thead>
+    <tbody>${stRows.map(([st,cnt])=>`<tr><td>${sbadge(st)}</td><td>${cnt}</td><td><div class="res-bar-wrap"><div class="res-bar-bg"><div class="res-bar-fill" style="width:${Math.round(cnt/total*100)}%;background:#185FA5"></div></div><span style="font-size:11px;color:#6b7280">${Math.round(cnt/total*100)}%</span></div></td></tr>`).join('')}</tbody></table>`:''}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BADGES & TAB SWITCHING
+// ═══════════════════════════════════════════════════════════════
+function updateBadges(){
+  const urgent=data.quotes.filter(t=>{const c=getCountdown(t.bidClose);return c.mins>=0&&c.mins<=60;}).length;
+  document.getElementById('badge-quotes').textContent=data.quotes.length;
+  document.getElementById('badge-quotes').className=`tab-badge ${urgent>0?'urgent':'normal'}`;
+  document.getElementById('badge-running').textContent=data.running.length;
+  const alerts=data.running.filter(t=>isBroseAlert(t)&&daysSince(t.movedAt)>=7).length;
+  document.getElementById('badge-running').className=`tab-badge ${alerts>0?'urgent':'normal'}`;
+  document.getElementById('badge-historico').textContent=data.historico.length;
+}
+function switchTab(tab){
+  ['quotes','running','historico','resumen'].forEach(t=>{
+    document.getElementById('view-'+t).style.display=t===tab?'':'none';
+    document.getElementById('tab-'+t).className='tab'+(t===tab?' active':'');
+  });
+  closeStatusPopover();
+  if(tab==='quotes')renderQuotes();
+  else if(tab==='running')renderRunning();
+  else if(tab==='historico')renderHistorico();
+  else if(tab==='resumen'){initResumenFilters();renderResumen();}
+}
+function sortBy(f){if(sortField===f)sortAsc=!sortAsc;else{sortField=f;sortAsc=true;}renderQuotes();}
+function sortByR(f){if(sortFieldR===f)sortAscR=!sortAscR;else{sortFieldR=f;sortAscR=true;}renderRunning();}
+
+// ═══════════════════════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════════════════════
+function openModal(id){closeStatusPopover();document.getElementById(id).classList.add('open');}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');extendVisible=false;pendingBidCloseISO=null;
+  const b=document.getElementById('extend-box');if(b)b.style.display='none';
+  const vm=document.getElementById('validation-msg');if(vm)vm.style.display='none';
+}
+function buildPills(statuses,selected){return statuses.map(s=>`<button class="pill${s===selected?' active':''}" onclick="selectPill('${s}')">${s}</button>`).join('');}
+function selectPill(s){currentStatus=s;document.querySelectorAll('.pill').forEach(p=>p.classList.toggle('active',p.textContent===s));}
+function selectDest(dest){
+  recoverDest=dest;
+  document.getElementById('dest-quotes').className=`dest-btn${dest==='quotes'?' sel-q':''}`;
+  document.getElementById('dest-running').className=`dest-btn${dest==='running'?' sel-r':''}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NEW TENDER
+// ═══════════════════════════════════════════════════════════════
+function openNewTender(){
+  ['n-auth1','n-origin','n-dest','n-comments'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('n-quote').value='';document.getElementById('n-customer').value='';
+  document.getElementById('n-service').value='';document.getElementById('n-bidclose').value='';
+  document.getElementById('n-status').value='PENDING';
+  ['nc-days','nc-hours','nc-mins'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('nc-result').classList.add('empty');document.getElementById('nc-text').textContent='Ingresa días / horas / minutos';
+  document.getElementById('n-quote-hint').textContent='Se registrará timestamp al guardar con valor mayor a 0';
+  document.getElementById('n-quote-hint').classList.remove('has-ts');
+  openModal('modal-new');
+}
+async function saveNewTender(){
+  const auth1=document.getElementById('n-auth1').value.trim();
+  const customer=document.getElementById('n-customer').value;
+  const service=document.getElementById('n-service').value;
+  const origin=document.getElementById('n-origin').value.trim();
+  const dest=document.getElementById('n-dest').value.trim();
+  const bidRaw=document.getElementById('n-bidclose').value;
+  if(!auth1||!customer||!service||!origin||!dest||!bidRaw){alert('Completa los campos obligatorios.');return;}
+  const quoteVal=parseFloat(document.getElementById('n-quote').value)||0;
+  const now=new Date().toISOString();
+  let status=document.getElementById('n-status').value;
+  if(quoteVal>0)status='QUOTED';
+  const t={
+    id:'temp_'+Date.now(), spId:null,
+    auth1,ref:'',customer,service,status,board:'quotes',
+    bidClose:new Date(bidRaw).toISOString(),quote:quoteVal,origin,dest,
+    comments:document.getElementById('n-comments').value,
+    ia:false,ac:false,ho:false,cv:false,r2a:false,rci:false,rcbp:false,
+    createdAt:now,quotedAt:quoteVal>0?now:null,movedAt:null,hasMessage:false
+  };
+  try {
+    await saveTenderSP(t,'quotes');
+    data.quotes.push(t);
+    closeModal('modal-new');
+    checkAutoBidClosed();
+    await checkAutoMove();
+    renderQuotes();
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EDIT TENDER
+// ═══════════════════════════════════════════════════════════════
+function openEdit(id, source){
+  editingSource=source||'quotes';editingId=id;pendingBidCloseISO=null;
+  const list=editingSource==='running'?data.running:editingSource==='historico'?data.historico:data.quotes;
+  const t=list.find(x=>x.id===id);if(!t)return;
+  const isHist=editingSource==='historico',isRun=editingSource==='running';
+  document.getElementById('edit-title').innerHTML=`<i class="ti ti-edit"></i> ${isHist?'Registro en Histórico':isRun?'Editar shipment en Running':'Editar tender'}`;
+  document.getElementById('edit-subtitle').textContent=`${t.auth1||''}${t.customer?' · '+t.customer:''}`;
+  document.getElementById('e-auth1').value=t.auth1||'';document.getElementById('e-ref').value=t.ref||'';
+  document.getElementById('e-customer').value=t.customer||'OP';document.getElementById('e-service').value=t.service||'Intra US';
+  document.getElementById('e-quote').value=t.quote||'';
+  document.getElementById('e-origin').value=t.origin||'';document.getElementById('e-dest').value=t.dest||'';
+  document.getElementById('e-comments').value=t.comments||'';
+  document.getElementById('e-has-message').checked=!!t.hasMessage;
+  document.getElementById('e-ia').checked=!!t.ia;document.getElementById('e-ac').checked=!!t.ac;
+  document.getElementById('e-ho').checked=!!t.ho;document.getElementById('e-cv').checked=!!t.cv;
+  document.getElementById('e-r2a').checked=!!t.r2a;document.getElementById('e-rci').checked=!!t.rci;document.getElementById('e-rcbp').checked=!!t.rcbp;
+  document.getElementById('msg-toggle-wrap').style.display=isHist?'none':'';
+  document.getElementById('verif-quotes-section').style.display=isHist||isRun?'none':'';
+  document.getElementById('verif-running-section').style.display=isRun?'':'none';
+  document.getElementById('verif-hist-section').style.display=isHist?'':'none';
+  if(isHist){
+    document.getElementById('hist-verif-q').innerHTML=[['Internal Award',t.ia],['Award Confirmed',t.ac],['Handed off to Ops',t.ho],['Cost Verification',t.cv]].map(([l,v])=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.85)">${histCb(v)}<span>${l}</span></div>`).join('');
+    document.getElementById('hist-verif-r').innerHTML=[['2nd Auth',t.r2a],['Costo igual',t.rci],['Customer/Bill To Profile',t.rcbp]].map(([l,v])=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.85)">${histCb(v)}<span>${l}</span></div>`).join('');
+  }
+  const hint=document.getElementById('e-quote-hint');
+  if(t.quotedAt&&t.quote>0){const el=t.createdAt?fmtMinutes(new Date(t.quotedAt)-new Date(t.createdAt)):null;hint.textContent=`✓ Cotizado: ${fmtTs(t.quotedAt)}${el?' ('+el+' después)':''}`;hint.classList.add('has-ts');}
+  else{hint.textContent='Sin cotización — se registrará al guardar con Quote > 0';hint.classList.remove('has-ts');}
+  document.getElementById('e-bidclose-section').style.display=isRun||isHist?'none':'';
+  const prev=document.getElementById('bid-preview');prev.textContent='';prev.classList.remove('updated');
+  if(!isRun&&!isHist&&t.bidClose){pendingBidCloseISO=t.bidClose;document.getElementById('e-bidclose').value=toLocalInput(new Date(t.bidClose));prev.textContent=`Actual: ${fmtTs(t.bidClose)}`;}
+  document.getElementById('e-ts-wrap').style.display='';
+  document.getElementById('e-ts-text').textContent=t.createdAt?`Recibido: ${fmtTs(t.createdAt)}`:'';
+  document.getElementById('e-quoted-ts-text').textContent=t.quotedAt?`Cotizado: ${fmtTs(t.quotedAt)}`:'';
+  currentStatus=isRun?(t.runStatus||'In Transit'):(t.status||'PENDING');
+  document.getElementById('status-pills').innerHTML=buildPills(isRun?R_STATUSES:Q_STATUSES,currentStatus);
+  document.getElementById('hist-recover-wrap').style.display=isHist?'':'none';
+  document.getElementById('to-hist-btn').style.display=isHist?'none':'';
+  document.getElementById('recover-btn').style.display=isHist?'':'none';
+  document.getElementById('save-edit-btn').style.display=isHist?'none':'';
+  recoverDest=null;
+  document.getElementById('dest-quotes').className='dest-btn';document.getElementById('dest-running').className='dest-btn';
+  extendVisible=false;document.getElementById('extend-box').style.display='none';
+  document.getElementById('validation-msg').style.display='none';
+  openModal('modal-edit');
+}
+
+async function saveEdit(){
+  if(editingSource==='historico')return;
+  const list=editingSource==='running'?data.running:data.quotes;
+  const t=list.find(x=>x.id===editingId);if(!t)return;
+  const prevQuote=t.quote||0;
+  t.auth1=document.getElementById('e-auth1').value.trim();t.ref=document.getElementById('e-ref').value;
+  t.customer=document.getElementById('e-customer').value;t.service=document.getElementById('e-service').value;
+  t.quote=parseFloat(document.getElementById('e-quote').value)||0;
+  t.origin=document.getElementById('e-origin').value.trim();t.dest=document.getElementById('e-dest').value.trim();
+  t.comments=document.getElementById('e-comments').value;t.hasMessage=document.getElementById('e-has-message').checked;
+  if(editingSource==='running'){
+    t.r2a=document.getElementById('e-r2a').checked;t.rci=document.getElementById('e-rci').checked;t.rcbp=document.getElementById('e-rcbp').checked;
+    const ns=currentStatus||t.runStatus;
+    if(ns==='Delivered & Audited'&&!(t.r2a&&t.rci&&t.rcbp)){const vm=document.getElementById('validation-msg');vm.textContent='Delivered & Audited solo se alcanza automáticamente al completar las 3 verificaciones.';vm.style.display='block';return;}
+    t.runStatus=ns;
+  } else {
+    t.ia=document.getElementById('e-ia').checked;t.ac=document.getElementById('e-ac').checked;
+    t.ho=document.getElementById('e-ho').checked;t.cv=document.getElementById('e-cv').checked;
+    const ns=currentStatus||t.status;
+    if(ns==='AWARDED'&&!(t.quote>0)){const vm=document.getElementById('validation-msg');vm.textContent='No se puede guardar como AWARDED sin un valor en Quote $.';vm.style.display='block';return;}
+    t.status=ns;
+    if(pendingBidCloseISO)t.bidClose=pendingBidCloseISO;
+    if(t.quote>0&&!t.quotedAt&&prevQuote===0)t.quotedAt=new Date().toISOString();
+    if(t.quote>0&&prevQuote===0&&t.status!=='QUOTED'){t.status='QUOTED';currentStatus='QUOTED';}
+  }
+  try {
+    await saveTenderSP(t, editingSource);
+    closeModal('modal-edit');
+    checkAutoBidClosed();
+    const moved=await checkAutoMove();
+    renderQuotes();renderRunning();if(moved)renderHistorico();
+  } catch(e){}
+}
+
+async function manualToHistorico(){
+  const list=editingSource==='running'?data.running:data.quotes;
+  const t=list.find(x=>x.id===editingId);if(!t)return;
+  const auth1=document.getElementById('e-auth1').value.trim();
+  const service=document.getElementById('e-service').value;
+  const origin=document.getElementById('e-origin').value.trim();
+  const dest=document.getElementById('e-dest').value.trim();
+  const status=currentStatus||t.status||t.runStatus;
+  if(HIST_BASE.includes(status)||editingSource==='running'){
+    const missing=[];
+    if(!auth1)missing.push('Auth 1');if(!service)missing.push('Servicio');
+    if(!origin)missing.push('Origen');if(!dest)missing.push('Destino');
+    if(status==='REJECTED'&&!NO_CMT_REQ.includes(service)&&!document.getElementById('e-comments').value.trim())missing.push('Comentarios');
+    if(missing.length>0){const vm=document.getElementById('validation-msg');vm.textContent=`Faltan campos requeridos: ${missing.join(', ')}`;vm.style.display='block';return;}
+  }
+  t.auth1=auth1;t.service=service;t.origin=origin;t.dest=dest;
+  t.comments=document.getElementById('e-comments').value;t.status=status;
+  t.movedAt=new Date().toISOString();t.board='historico';
+  if(editingSource==='running'){
+    t.r2a=document.getElementById('e-r2a').checked;t.rci=document.getElementById('e-rci').checked;t.rcbp=document.getElementById('e-rcbp').checked;
+    data.running=data.running.filter(x=>x.id!==editingId);
+  } else {
+    t.ia=document.getElementById('e-ia').checked;t.ac=document.getElementById('e-ac').checked;
+    t.ho=document.getElementById('e-ho').checked;t.cv=document.getElementById('e-cv').checked;
+    data.quotes=data.quotes.filter(x=>x.id!==editingId);
+  }
+  data.historico.push(t);
+  try {
+    await saveTenderSP(t,'historico');
+    closeModal('modal-edit');renderQuotes();renderRunning();renderHistorico();
+  } catch(e){}
+}
+
+async function recoverFromHistorico(){
+  if(!recoverDest){alert('Selecciona a dónde quieres recuperar el registro.');return;}
+  const t=data.historico.find(x=>x.id===editingId);if(!t)return;
+  t.auth1=document.getElementById('e-auth1').value;t.ref=document.getElementById('e-ref').value;
+  t.customer=document.getElementById('e-customer').value;t.service=document.getElementById('e-service').value;
+  t.quote=parseFloat(document.getElementById('e-quote').value)||0;
+  t.origin=document.getElementById('e-origin').value;t.dest=document.getElementById('e-dest').value;
+  t.comments=document.getElementById('e-comments').value;
+  t.recoveredAt=new Date().toISOString();t.hasMessage=false;
+  data.historico=data.historico.filter(x=>x.id!==editingId);
+  if(recoverDest==='running'){
+    t.runStatus=currentStatus&&R_STATUSES.includes(currentStatus)?currentStatus:'In Transit';
+    t.r2a=t.r2a||false;t.rci=t.rci||false;t.rcbp=t.rcbp||false;
+    t.movedAt=new Date().toISOString();t.board='running';t.status=t.runStatus;
+    data.running.push(t);
+  } else {
+    t.status='PENDING';t.board='quotes';data.quotes.push(t);
+  }
+  try {
+    await saveTenderSP(t, recoverDest);
+    closeModal('modal-edit');renderQuotes();renderRunning();renderHistorico();
+  } catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+loadFromSP();
+setInterval(()=>{
+  checkAutoBidClosed();
+  if(document.getElementById('view-quotes').style.display!=='none')renderQuotes();
+  else updateBadges();
+}, 60000);
+// Refresh data from SP every 2 minutes to pick up PA changes (hasMessage, CXL, Lose)
+setInterval(loadFromSP, 120000);
+</script>
+</body>
+</html>
